@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-qemu_version="${QEMU_UAE_QEMU_VERSION:-11.1.3}"
+qemu_version="${QEMU_UAE_QEMU_VERSION:-11.1.4}"
 qemu_archive="qemu-${qemu_version}.tar.xz"
 qemu_url_default="https://download.qemu.org/${qemu_archive}"
 
@@ -15,8 +15,11 @@ case "${qemu_version}" in
     11.1.3)
         qemu_sha256_default="5a8289c7940dc77d3873c81a6c29ba3afe1446fc9d36e77fa1658cdbecb84b22"
         ;;
-    11.2.0-rc1)
-        qemu_sha256_default="afa61391ade2f05f0b93a7510d736d22e54f74b91fd2c47d286640d595343870"
+    11.1.4)
+        qemu_sha256_default="2ec793f6eb71425797906837e05f7539df2ba580810d5bcfcbb06f2dc9b07458"
+        ;;
+    11.2.0-rc3)
+        qemu_sha256_default="cd4012189d3c678b7a6780961a581fe2eb0f9afc28cae3b971ead9d91aca0bec"
         ;;
     *)
         qemu_sha256_default=""
@@ -28,7 +31,8 @@ script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 case "${qemu_version}" in
     9.2.4) patch_dir_default="${script_dir}/patches-qemu-9.2.4" ;;
     11.0.1) patch_dir_default="${script_dir}/patches-qemu-11.0.1" ;;
-    11.2.0-rc1) patch_dir_default="${script_dir}/patches-qemu-11.2.0-rc1" ;;
+    11.1.3) patch_dir_default="${script_dir}/patches-qemu-11.1.3" ;;
+    11.2.0-rc3) patch_dir_default="${script_dir}/patches-qemu-11.2.0-rc3" ;;
     *) patch_dir_default="${script_dir}/patches" ;;
 esac
 patch_dir="${QEMU_UAE_PATCH_DIR:-${patch_dir_default}}"
@@ -94,7 +98,7 @@ Environment:
   QEMU_UAE_EXTRA_PATCH_DIR
                        Optional ordered *.patch directory applied after
                        QEMU_UAE_PATCH_DIR.
-  QEMU_UAE_QEMU_VERSION QEMU version to download. Default: 11.1.3.
+  QEMU_UAE_QEMU_VERSION QEMU version to download. Default: 11.1.4.
   QEMU_UAE_QEMU_SHA256 Expected QEMU archive SHA-256.
   QEMU_UAE_PLUGIN_NAME  Built plugin file name. Defaults to host suffix.
   QEMU_UAE_PDB          Generate Windows PDB symbols when supported by clang/lld.

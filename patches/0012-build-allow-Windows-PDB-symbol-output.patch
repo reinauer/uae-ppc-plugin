@@ -1,7 +1,7 @@
-From c50367f968892a304a0de27107a5f8eb166bf172 Mon Sep 17 00:00:00 2001
+From c75f8810263c8505c9fdd46e02e73523be67704d Mon Sep 17 00:00:00 2001
 From: Stefan Reinauer <stefan.reinauer@coreboot.org>
 Date: Fri, 5 Jun 2026 21:00:00 -0700
-Subject: [PATCH 12/15] build: allow Windows PDB symbol output
+Subject: [PATCH 12/32] build: allow Windows PDB symbol output
 
 WinUAE developers may need source-level call stacks from the QEMU-UAE
 plugin when diagnosing early DLL aborts. MinGW GCC cannot produce PDB

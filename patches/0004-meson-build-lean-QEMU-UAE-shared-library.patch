@@ -1,7 +1,7 @@
-From 2294851dcc5bbdac04748e2daf249a7629aeab67 Mon Sep 17 00:00:00 2001
+From 8e3eea0aa60ea8fbeeaaf7af558c353bf51fb65d Mon Sep 17 00:00:00 2001
 From: Stefan Reinauer <stefan.reinauer@coreboot.org>
 Date: Wed, 27 May 2026 21:39:07 -0700
-Subject: [PATCH 04/15] meson: build lean QEMU-UAE shared library
+Subject: [PATCH 04/32] meson: build lean QEMU-UAE shared library
 
 Add the qemu_uae Meson option and configure wrapper used to build
 QEMU as a WinUAE and FS-UAE PPC plugin shared library.
@@ -125,7 +125,7 @@ index 0000000000..3465761358
 +    --disable-vpc \
 +    "$@"
 diff --git a/meson.build b/meson.build
-index f6a6b61467..0c53ef60b4 100644
+index 7960685dd5..043e12cba1 100644
 --- a/meson.build
 +++ b/meson.build
 @@ -2438,6 +2438,7 @@ config_host_data.set('CONFIG_COCOA', cocoa.found())
@@ -136,7 +136,7 @@ index f6a6b61467..0c53ef60b4 100644
  config_host_data.set('CONFIG_GCOV', get_option('b_coverage'))
  config_host_data.set('CONFIG_LIBUDEV', libudev.found())
  config_host_data.set('CONFIG_LINUX', host_os == 'linux')
-@@ -4448,6 +4449,37 @@ foreach target : target_dirs
+@@ -4450,6 +4451,37 @@ foreach target : target_dirs
        exe_name += '-unsigned'
      endif
  

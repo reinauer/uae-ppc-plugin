@@ -1,7 +1,7 @@
-From 40f97f99cad33eb64345a58b09e44ac67956e651 Mon Sep 17 00:00:00 2001
+From bcf8a70f3ed4eff2ddfcd0b0fee2fabb73baed33 Mon Sep 17 00:00:00 2001
 From: Stefan <stefan.reinauer@coreboot.org>
 Date: Sat, 17 Jan 2026 20:37:45 -0800
-Subject: [PATCH 02/15] target/ppc: allow UAE invalid instruction bits
+Subject: [PATCH 02/32] target/ppc: allow UAE invalid instruction bits
 
 Skip the invalid-bits check for PPC instructions when QEMU_UAE is
 enabled.
@@ -13,7 +13,7 @@ so accepting them matches the accelerator behavior expected by UAE.
  1 file changed, 7 insertions(+)
 
 diff --git a/target/ppc/translate.c b/target/ppc/translate.c
-index 06ed2adf10..dd3d60360d 100644
+index 506b7fd3b8..01c23b0dba 100644
 --- a/target/ppc/translate.c
 +++ b/target/ppc/translate.c
 @@ -6505,6 +6505,12 @@ static bool decode_legacy(PowerPCCPU *cpu, DisasContext *ctx, uint32_t insn)

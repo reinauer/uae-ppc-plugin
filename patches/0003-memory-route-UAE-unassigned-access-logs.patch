@@ -1,7 +1,7 @@
-From 44e4922c690189fbf253943b3dcc875a899b968f Mon Sep 17 00:00:00 2001
+From 09d1858f0f55f6ee49336b771c36cbc3c29cd0e7 Mon Sep 17 00:00:00 2001
 From: Stefan <stefan.reinauer@coreboot.org>
 Date: Sat, 17 Jan 2026 16:56:40 -0800
-Subject: [PATCH 03/15] memory: route UAE unassigned access logs
+Subject: [PATCH 03/32] memory: route UAE unassigned access logs
 
 When QEMU_UAE and DEBUG_UNASSIGNED are enabled, send unassigned
 memory access messages through uae_log() instead of printf().

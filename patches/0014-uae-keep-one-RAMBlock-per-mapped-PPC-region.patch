@@ -1,7 +1,7 @@
-From d332384a817d6b6e57980b58439371e0309d7849 Mon Sep 17 00:00:00 2001
+From 908dadc24294ef5a3dbbbef89f6339ede15fbfef Mon Sep 17 00:00:00 2001
 From: Christer Solskogen <christer.solskogen@gmail.com>
 Date: Tue, 17 Nov 2026 12:00:00 +0100
-Subject: [PATCH 14/15] uae: keep one RAMBlock per mapped PPC region
+Subject: [PATCH 14/32] uae: keep one RAMBlock per mapped PPC region
 
 ppc_cpu_map_memory_single() re-initialised a live MemoryRegion in place
 when UAE remapped a region at the same address and size. That leaked the
