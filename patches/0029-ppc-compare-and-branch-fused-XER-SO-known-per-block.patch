@@ -1,7 +1,7 @@
 From a8b30599f376b740261ee80f6c4ec1b796f6c252 Mon Sep 17 00:00:00 2001
 From: orgin <orgin@users.noreply.github.com>
 Date: Sat, 5 Dec 2026 23:20:22 +0100
-Subject: [PATCH 29/32] ppc: compare and branch fused; XER[SO] known per block
+Subject: [PATCH 29/33] ppc: compare and branch fused; XER[SO] known per block
 
 A compare or a record form directly followed by a conditional branch on a
 bit of the same CR field (bc, bclr, bcctr without CTR decrement, not SO)

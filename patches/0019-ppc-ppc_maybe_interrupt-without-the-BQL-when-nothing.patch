@@ -1,7 +1,7 @@
 From a858a40d689da64bf72b0e9ae4c18c86e53a1611 Mon Sep 17 00:00:00 2001
 From: "orgin.org" <orgin.org@gmail.com>
 Date: Sun, 29 Nov 2026 22:26:24 +0100
-Subject: [PATCH 19/32] ppc: ppc_maybe_interrupt without the BQL when nothing
+Subject: [PATCH 19/33] ppc: ppc_maybe_interrupt without the BQL when nothing
  is pending
 
 ppc_maybe_interrupt runs on every exception entry, rfi and mtmsr and took

@@ -1,7 +1,7 @@
 From 54919f19ee58d8881e7e533ec9c3293cf34427e3 Mon Sep 17 00:00:00 2001
 From: Richard Gibbs <rich_gibbs@hotmail.com>
 Date: Thu, 3 Dec 2026 16:09:11 +0000
-Subject: [PATCH 30/32] os-win32: keep the timer resolution when Windows
+Subject: [PATCH 30/33] os-win32: keep the timer resolution when Windows
  throttles the process
 
 QEMU asks for the finest timer resolution with timeBeginPeriod() in

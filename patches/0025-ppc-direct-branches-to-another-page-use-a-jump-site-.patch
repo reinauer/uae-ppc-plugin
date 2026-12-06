@@ -1,7 +1,7 @@
 From 4feb70608f16caac0ea457113a64f7ea68caa78f Mon Sep 17 00:00:00 2001
 From: orgin <orgin@users.noreply.github.com>
 Date: Wed, 2 Dec 2026 14:54:54 +0100
-Subject: [PATCH 25/32] ppc: direct branches to another page use a jump site
+Subject: [PATCH 25/33] ppc: direct branches to another page use a jump site
  cache
 
 In system mode a direct branch to another page (a call to a library

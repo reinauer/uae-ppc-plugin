@@ -1,7 +1,7 @@
 From 9037dc5a7ffdddbdb85560cc4e74dc733afa69d9 Mon Sep 17 00:00:00 2001
 From: Stefan Reinauer <stefan.reinauer@coreboot.org>
 Date: Fri, 5 Jun 2026 15:10:00 -0700
-Subject: [PATCH 10/32] build: statically link Windows plugin dependencies
+Subject: [PATCH 10/33] build: statically link Windows plugin dependencies
 
 The Windows plugin is loaded from WinUAE's plugin directory. If that
 directory already contains old or wrong-architecture copies of GLib,

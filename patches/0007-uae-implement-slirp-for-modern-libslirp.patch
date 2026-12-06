@@ -1,7 +1,7 @@
 From 0edc900f20c9af8b7e5372f20a07e222e25b603d Mon Sep 17 00:00:00 2001
 From: Stefan Reinauer <stefan.reinauer@coreboot.org>
 Date: Wed, 27 May 2026 21:46:12 -0700
-Subject: [PATCH 07/32] uae: implement slirp for modern libslirp
+Subject: [PATCH 07/33] uae: implement slirp for modern libslirp
 
 Replace the slirp stub with a bridge for modern libslirp releases.
 

@@ -1,7 +1,7 @@
 From da1d9c325e9d46da4e208800eefdf133caebddb8 Mon Sep 17 00:00:00 2001
 From: Stefan <stefan.reinauer@coreboot.org>
 Date: Sun, 18 Jan 2026 14:55:53 -0800
-Subject: [PATCH 06/32] docs: add QEMU-UAE README
+Subject: [PATCH 06/33] docs: add QEMU-UAE README
 
 Document the QEMU-UAE plugin purpose, build steps, exported API, and
 source layout.

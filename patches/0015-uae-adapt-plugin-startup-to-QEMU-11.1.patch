@@ -1,7 +1,7 @@
 From 0d0836e73e07b4e4e01221778bde82289ca9cdeb Mon Sep 17 00:00:00 2001
 From: Stefan Reinauer <stefan.reinauer@coreboot.org>
 Date: Fri, 20 Nov 2026 16:33:53 -0800
-Subject: [PATCH 15/32] uae: adapt plugin startup to QEMU 11.1
+Subject: [PATCH 15/33] uae: adapt plugin startup to QEMU 11.1
 
 Register target information before QOM types and initialize machine
 memory through the replacement API. Drop the removed Gluster option

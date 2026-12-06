@@ -1,7 +1,7 @@
 From 8e3eea0aa60ea8fbeeaaf7af558c353bf51fb65d Mon Sep 17 00:00:00 2001
 From: Stefan Reinauer <stefan.reinauer@coreboot.org>
 Date: Wed, 27 May 2026 21:39:07 -0700
-Subject: [PATCH 04/32] meson: build lean QEMU-UAE shared library
+Subject: [PATCH 04/33] meson: build lean QEMU-UAE shared library
 
 Add the qemu_uae Meson option and configure wrapper used to build
 QEMU as a WinUAE and FS-UAE PPC plugin shared library.

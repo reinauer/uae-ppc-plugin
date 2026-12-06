@@ -1,7 +1,7 @@
 From 27ce5873c56c161e9a10dd39ca8da3a325e65d9a Mon Sep 17 00:00:00 2001
 From: "orgin.org" <orgin.org@gmail.com>
 Date: Mon, 30 Nov 2026 18:49:38 +0100
-Subject: [PATCH 23/32] TCG jump sites: empty slots never match (QEMU segfault)
+Subject: [PATCH 23/33] TCG jump sites: empty slots never match (QEMU segfault)
 
 A new or reset site slot was zeroed, so pc 0 matched an empty slot and
 the generated code ran a NULL block: a guest jumping to address 0

@@ -1,7 +1,7 @@
 From b8da2d3778f3ec2a45eed98cf81cd6a60277c9e3 Mon Sep 17 00:00:00 2001
 From: "orgin.org" <orgin.org@gmail.com>
 Date: Sun, 29 Nov 2026 20:03:00 +0100
-Subject: [PATCH 17/32] ppc TLB classes: keep the soft TLB sized; fix the
+Subject: [PATCH 17/33] ppc TLB classes: keep the soft TLB sized; fix the
  used-entry count
 
 QEMU resizes the soft TLB only on a full flush, which class flushes made

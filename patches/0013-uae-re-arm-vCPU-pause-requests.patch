@@ -1,7 +1,7 @@
 From 7780db8ed53ad948fcc32e8149a35b56ff60a0cf Mon Sep 17 00:00:00 2001
 From: Stefan Reinauer <stefan.reinauer@coreboot.org>
 Date: Mon, 6 Jul 2026 20:30:00 -0700
-Subject: [PATCH 13/32] uae: re-arm vCPU pause requests
+Subject: [PATCH 13/33] uae: re-arm vCPU pause requests
 
 pause_all_vcpus() issues the stop request once and then waits on
 qemu_pause_cond without a timeout; the retry loop only re-kicks the

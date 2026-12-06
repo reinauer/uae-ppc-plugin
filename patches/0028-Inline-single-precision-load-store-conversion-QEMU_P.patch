@@ -1,7 +1,7 @@
 From 6bdceaf5dd89f36acf0e31f8091fe04c1f5d05c1 Mon Sep 17 00:00:00 2001
 From: orgin <orgin@users.noreply.github.com>
 Date: Fri, 4 Dec 2026 23:31:38 +0100
-Subject: [PATCH 28/32] Inline single-precision load/store conversion
+Subject: [PATCH 28/33] Inline single-precision load/store conversion
  (QEMU_PPC_FPCONV)
 
 lfs/stfs convert single <-> double in generated code instead of calling

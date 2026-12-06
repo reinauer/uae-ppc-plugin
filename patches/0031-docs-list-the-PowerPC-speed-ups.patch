@@ -1,7 +1,7 @@
 From 2e306a6e579471b5452ef25f7e1dac610d4433b5 Mon Sep 17 00:00:00 2001
 From: Stefan Reinauer <stefan.reinauer@coreboot.org>
 Date: Sat, 5 Dec 2026 18:21:41 -0800
-Subject: [PATCH 31/32] docs: list the PowerPC speed-ups
+Subject: [PATCH 31/33] docs: list the PowerPC speed-ups
 
 Document the environment variables that turn off each imported
 speed-up, which CPUs each one applies to, and the check modes

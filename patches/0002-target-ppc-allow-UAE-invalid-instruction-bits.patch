@@ -1,7 +1,7 @@
 From bcf8a70f3ed4eff2ddfcd0b0fee2fabb73baed33 Mon Sep 17 00:00:00 2001
 From: Stefan <stefan.reinauer@coreboot.org>
 Date: Sat, 17 Jan 2026 20:37:45 -0800
-Subject: [PATCH 02/32] target/ppc: allow UAE invalid instruction bits
+Subject: [PATCH 02/33] target/ppc: allow UAE invalid instruction bits
 
 Skip the invalid-bits check for PPC instructions when QEMU_UAE is
 enabled.

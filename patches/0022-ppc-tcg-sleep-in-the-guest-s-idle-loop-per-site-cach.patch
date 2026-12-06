@@ -1,7 +1,7 @@
 From 890464710af06aeb6b220ee20361cb50bc714e57 Mon Sep 17 00:00:00 2001
 From: "orgin.org" <orgin.org@gmail.com>
 Date: Mon, 30 Nov 2026 13:35:18 +0100
-Subject: [PATCH 22/32] ppc, tcg: sleep in the guest's idle loop; per-site
+Subject: [PATCH 22/33] ppc, tcg: sleep in the guest's idle loop; per-site
  caches for indirect jumps
 
 Idle: a branch to itself ("b .", the AmigaOS 4 kernel's idle loop) with

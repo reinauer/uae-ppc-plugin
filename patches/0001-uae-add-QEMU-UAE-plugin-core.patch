@@ -1,7 +1,7 @@
 From 5e541e625111eaa046a8a72ab27a923717dfbbee Mon Sep 17 00:00:00 2001
 From: Stefan Reinauer <stefan.reinauer@coreboot.org>
 Date: Wed, 27 May 2026 21:37:19 -0700
-Subject: [PATCH 01/32] uae: add QEMU-UAE plugin core
+Subject: [PATCH 01/33] uae: add QEMU-UAE plugin core
 
 Add the QEMU-UAE headers, PPC CPU shim, startup path, slirp stubs,
 and internal helper declarations needed by the plugin tree.

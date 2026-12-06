@@ -1,7 +1,7 @@
 From c2456f30d5bba5a4fd83990e84fc50e55842fe35 Mon Sep 17 00:00:00 2001
 From: Stefan Reinauer <stefan.reinauer@coreboot.org>
 Date: Fri, 5 Jun 2026 15:55:00 -0700
-Subject: [PATCH 11/32] build: link iconv for static Windows plugin
+Subject: [PATCH 11/33] build: link iconv for static Windows plugin
 
 Static MSYS2 libintl depends on libiconv. Normal QEMU executables carry
 that through the regular dependency graph, but the QEMU-UAE plugin uses a

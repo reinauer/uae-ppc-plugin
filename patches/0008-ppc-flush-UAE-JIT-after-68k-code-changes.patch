@@ -1,7 +1,7 @@
 From 6ff884b4c6269618ed3a9a0a6178f2ec02a87583 Mon Sep 17 00:00:00 2001
 From: Dimitris Panokostas <midwan@gmail.com>
 Date: Wed, 1 Jul 2026 22:29:19 +0200
-Subject: [PATCH 08/32] ppc: flush UAE JIT after 68k code changes
+Subject: [PATCH 08/33] ppc: flush UAE JIT after 68k code changes
 
 ---
  accel/tcg/cpu-exec.c      | 18 ++++++++++++++++++

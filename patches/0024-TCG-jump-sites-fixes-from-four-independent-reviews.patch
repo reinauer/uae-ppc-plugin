@@ -1,7 +1,7 @@
 From 56e6966e0b1410cbbe71feb5ccfbb5dc29e1e241 Mon Sep 17 00:00:00 2001
 From: "orgin.org" <orgin.org@gmail.com>
 Date: Mon, 30 Nov 2026 22:46:55 +0100
-Subject: [PATCH 24/32] TCG jump sites: fixes from four independent reviews
+Subject: [PATCH 24/33] TCG jump sites: fixes from four independent reviews
 
 - per-page jump-cache clears (page and range TLB flushes, e.g. 440 tlbwe,
   small BAT changes) now make the sites of that page's class stale, as

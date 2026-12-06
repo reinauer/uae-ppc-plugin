@@ -1,7 +1,7 @@
 From 71fa93c17aafe7e1efe9446301a6d05ba1b6c03b Mon Sep 17 00:00:00 2001
 From: "orgin.org" <orgin.org@gmail.com>
 Date: Sun, 29 Nov 2026 21:39:41 +0100
-Subject: [PATCH 18/32] ppc TLB classes: visit only MMU indexes in use; cap the
+Subject: [PATCH 18/33] ppc TLB classes: visit only MMU indexes in use; cap the
  table size
 
 PPC has 22 MMU indexes. The class flush walked all of them on every flush

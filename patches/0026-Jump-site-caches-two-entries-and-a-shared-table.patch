@@ -1,7 +1,7 @@
 From 21d27d7305bc196c34c76d2987fe875710ba0ba3 Mon Sep 17 00:00:00 2001
 From: orgin <orgin@users.noreply.github.com>
 Date: Wed, 2 Dec 2026 15:27:13 +0100
-Subject: [PATCH 26/32] Jump site caches: two entries and a shared table
+Subject: [PATCH 26/33] Jump site caches: two entries and a shared table
 
 Measured (QEMU_PPC_TB_STATS=1, per-site miss counts resolved to guest
 functions): 97% of site misses were jumps to another target than last
