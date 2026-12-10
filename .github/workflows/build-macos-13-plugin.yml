@@ -27,6 +27,12 @@ jobs:
   build-macos-13-plugin:
     name: Build macOS 13 plugin
     runs-on: macos-15
+    env:
+      # Developer ID signing and notarization run whenever the signing
+      # secrets are available: pushes, manual runs and pull requests from
+      # branches of this repository. Pull requests from forks get no
+      # secrets and stay ad-hoc signed.
+      SIGN_MACOS: ${{ secrets.MACOS_CERTIFICATE_P12_BASE64 != '' }}
 
     steps:
       - name: Checkout QEMU-UAE PPC plugin builder
@@ -59,9 +65,93 @@ jobs:
           strip -x "${ARTIFACT_DIR}/qemu-uae.so"
           otool -L "${ARTIFACT_DIR}/qemu-uae.so"
 
+      - name: Import signing identity
+        if: env.SIGN_MACOS == 'true'
+        env:
+          MACOS_CERTIFICATE_P12_BASE64: ${{ secrets.MACOS_CERTIFICATE_P12_BASE64 }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          MACOS_NOTARY_KEY_P8_BASE64: ${{ secrets.MACOS_NOTARY_KEY_P8_BASE64 }}
+          MACOS_NOTARY_KEY_ID: ${{ secrets.MACOS_NOTARY_KEY_ID }}
+          MACOS_NOTARY_ISSUER_ID: ${{ secrets.MACOS_NOTARY_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          keychain="$RUNNER_TEMP/qemu-uae-signing.keychain-db"
+          keychain_password="$(openssl rand -base64 32)"
+          certificate="$RUNNER_TEMP/qemu-uae-signing.p12"
+          printf '%s' "$MACOS_CERTIFICATE_P12_BASE64" | base64 --decode > "$certificate"
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          security import "$certificate" -k "$keychain" -f pkcs12 \
+            -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security
+          rm -f "$certificate"
+          # The export holds only the leaf certificate; add its issuer.
+          curl -fsSL -o "$RUNNER_TEMP/DeveloperIDG2CA.cer" \
+            https://www.apple.com/certificateauthority/DeveloperIDG2CA.cer
+          security import "$RUNNER_TEMP/DeveloperIDG2CA.cer" -k "$keychain" || true
+          security set-key-partition-list -S apple-tool:,apple:,codesign: \
+            -s -k "$keychain_password" "$keychain" >/dev/null
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          identity="$(security find-identity -v -p codesigning "$keychain" \
+            | awk '/Developer ID Application/ { print $2; exit }')"
+          if [[ -z "$identity" ]]; then
+            echo "::error::MACOS_CERTIFICATE_P12_BASE64 holds no Developer ID Application identity"
+            exit 1
+          fi
+          {
+            echo "QEMU_UAE_CODESIGN_IDENTITY=$identity"
+            echo "QEMU_UAE_SIGNING_KEYCHAIN=$keychain"
+          } >> "$GITHUB_ENV"
+          if [[ -n "$MACOS_NOTARY_KEY_P8_BASE64" ]]; then
+            key="$RUNNER_TEMP/qemu-uae-notary-key.p8"
+            printf '%s' "$MACOS_NOTARY_KEY_P8_BASE64" | base64 --decode > "$key"
+            {
+              echo "QEMU_UAE_NOTARY_KEY=$key"
+              echo "QEMU_UAE_NOTARY_KEY_ID=$MACOS_NOTARY_KEY_ID"
+              echo "QEMU_UAE_NOTARY_ISSUER=$MACOS_NOTARY_ISSUER_ID"
+            } >> "$GITHUB_ENV"
+          else
+            echo "::warning::MACOS_NOTARY_KEY_P8_BASE64 is not set; the plugin is signed but not notarized"
+          fi
+
+      # Sign with Developer ID and notarize. A bare library cannot be
+      # stapled; Gatekeeper finds the ticket online. The same Team ID as
+      # the signed WinUAE app lets its hardened runtime load the plugin.
+      - name: Sign and notarize QEMU-UAE PPC plugin
+        if: env.SIGN_MACOS == 'true'
+        run: |
+          set -euo pipefail
+
+          plugin="${ARTIFACT_DIR}/qemu-uae.so"
+          codesign --force --sign "${QEMU_UAE_CODESIGN_IDENTITY}" --options runtime --timestamp "${plugin}"
+          codesign --verify --strict "${plugin}"
+          codesign -dvv "${plugin}" 2>&1 | grep '^Authority=Developer ID Application' >/dev/null
+
+          if [[ -n "${QEMU_UAE_NOTARY_KEY:-}" ]]; then
+            submission="${RUNNER_TEMP}/qemu-uae-notary.zip"
+            ditto -c -k "${plugin}" "${submission}"
+            reply=$(xcrun notarytool submit "${submission}" --key "${QEMU_UAE_NOTARY_KEY}" \
+              --key-id "${QEMU_UAE_NOTARY_KEY_ID}" --issuer "${QEMU_UAE_NOTARY_ISSUER}" \
+              --wait --output-format json)
+            echo "${reply}"
+            if [[ "$(jq -r .status <<<"${reply}")" != Accepted ]]; then
+              xcrun notarytool log "$(jq -r .id <<<"${reply}")" --key "${QEMU_UAE_NOTARY_KEY}" \
+                --key-id "${QEMU_UAE_NOTARY_KEY_ID}" --issuer "${QEMU_UAE_NOTARY_ISSUER}" || true
+              exit 1
+            fi
+          fi
+
       - name: Upload QEMU-UAE PPC plugin
         uses: actions/upload-artifact@v4
         with:
           name: qemu-uae-macos-13
           path: artifacts/macos-13/qemu-uae.so
           if-no-files-found: error
+
+      - name: Remove signing keychain
+        if: always() && env.SIGN_MACOS == 'true'
+        run: |
+          if [[ -n "${QEMU_UAE_SIGNING_KEYCHAIN:-}" ]]; then
+            security delete-keychain "${QEMU_UAE_SIGNING_KEYCHAIN}" || true
+          fi
+          rm -f "${RUNNER_TEMP}/qemu-uae-notary-key.p8"
