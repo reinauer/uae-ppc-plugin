@@ -289,6 +289,8 @@ extract_qemu() {
     mkdir -p "${extract_dir}"
     if host_needs_tar_symlink_excludes; then
         tar \
+            "--exclude=qemu-${qemu_version}/.claude" \
+            "--exclude=qemu-${qemu_version}/.gemini" \
             "--exclude=qemu-${qemu_version}/roms" \
             "--exclude=qemu-${qemu_version}/tests/lcitool" \
             -xf "${tarball}" -C "${extract_dir}"
