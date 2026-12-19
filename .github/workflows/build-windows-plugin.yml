@@ -52,8 +52,8 @@ jobs:
             host_cpu: x86_64
             artifact: qemu-uae-windows-64bit
             dll_name: qemu-uae_x64.dll
-            qemu_version: 11.1.4
-            qemu_sha256: 2ec793f6eb71425797906837e05f7539df2ba580810d5bcfcbb06f2dc9b07458
+            qemu_version: 11.2.0
+            qemu_sha256: baae6eac4a6dbeffaff194e23f0fe7f72514480071bb2d0f0e9b70c3b4aaded5
             extra_patch_dir: ""
             pdb: false
           - label: ARM64
@@ -66,8 +66,8 @@ jobs:
             host_cpu: aarch64
             artifact: qemu-uae-windows-arm64
             dll_name: qemu-uae_arm64.dll
-            qemu_version: 11.1.4
-            qemu_sha256: 2ec793f6eb71425797906837e05f7539df2ba580810d5bcfcbb06f2dc9b07458
+            qemu_version: 11.2.0
+            qemu_sha256: baae6eac4a6dbeffaff194e23f0fe7f72514480071bb2d0f0e9b70c3b4aaded5
             extra_patch_dir: ""
             pdb: false
 

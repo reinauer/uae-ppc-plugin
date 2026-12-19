@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-qemu_version="${QEMU_UAE_QEMU_VERSION:-11.1.4}"
+qemu_version="${QEMU_UAE_QEMU_VERSION:-11.2.0}"
 qemu_archive="qemu-${qemu_version}.tar.xz"
 qemu_url_default="https://download.qemu.org/${qemu_archive}"
 
@@ -9,17 +9,8 @@ case "${qemu_version}" in
     9.2.4)
         qemu_sha256_default="f3cc1c4eabfdb288218ac3e33763dbe9e276d8bc890b867a2335d58de2ddd39a"
         ;;
-    11.0.1)
-        qemu_sha256_default="0d235f5820278d914a3155ec27af8e4258d697ea892895570807d69c0cb8cd64"
-        ;;
-    11.1.3)
-        qemu_sha256_default="5a8289c7940dc77d3873c81a6c29ba3afe1446fc9d36e77fa1658cdbecb84b22"
-        ;;
-    11.1.4)
-        qemu_sha256_default="2ec793f6eb71425797906837e05f7539df2ba580810d5bcfcbb06f2dc9b07458"
-        ;;
-    11.2.0-rc3)
-        qemu_sha256_default="cd4012189d3c678b7a6780961a581fe2eb0f9afc28cae3b971ead9d91aca0bec"
+    11.2.0)
+        qemu_sha256_default="baae6eac4a6dbeffaff194e23f0fe7f72514480071bb2d0f0e9b70c3b4aaded5"
         ;;
     *)
         qemu_sha256_default=""
@@ -30,9 +21,6 @@ qemu_sha256="${QEMU_UAE_QEMU_SHA256:-${qemu_sha256_default}}"
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 case "${qemu_version}" in
     9.2.4) patch_dir_default="${script_dir}/patches-qemu-9.2.4" ;;
-    11.0.1) patch_dir_default="${script_dir}/patches-qemu-11.0.1" ;;
-    11.1.3) patch_dir_default="${script_dir}/patches-qemu-11.1.3" ;;
-    11.2.0-rc3) patch_dir_default="${script_dir}/patches-qemu-11.2.0-rc3" ;;
     *) patch_dir_default="${script_dir}/patches" ;;
 esac
 patch_dir="${QEMU_UAE_PATCH_DIR:-${patch_dir_default}}"
@@ -98,7 +86,7 @@ Environment:
   QEMU_UAE_EXTRA_PATCH_DIR
                        Optional ordered *.patch directory applied after
                        QEMU_UAE_PATCH_DIR.
-  QEMU_UAE_QEMU_VERSION QEMU version to download. Default: 11.1.4.
+  QEMU_UAE_QEMU_VERSION QEMU version to download. Default: 11.2.0.
   QEMU_UAE_QEMU_SHA256 Expected QEMU archive SHA-256.
   QEMU_UAE_PLUGIN_NAME  Built plugin file name. Defaults to host suffix.
   QEMU_UAE_PDB          Generate Windows PDB symbols when supported by clang/lld.

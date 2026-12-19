@@ -1,7 +1,7 @@
-From 09d1858f0f55f6ee49336b771c36cbc3c29cd0e7 Mon Sep 17 00:00:00 2001
+From 2a07643c839e4da76a47ad40e5a4392b3ddd4850 Mon Sep 17 00:00:00 2001
 From: Stefan <stefan.reinauer@coreboot.org>
 Date: Sat, 17 Jan 2026 16:56:40 -0800
-Subject: [PATCH 03/33] memory: route UAE unassigned access logs
+Subject: [PATCH 03/20] memory: route UAE unassigned access logs
 
 When QEMU_UAE and DEBUG_UNASSIGNED are enabled, send unassigned
 memory access messages through uae_log() instead of printf().
@@ -13,10 +13,10 @@ logging path.
  1 file changed, 12 insertions(+)
 
 diff --git a/system/memory.c b/system/memory.c
-index 5fc36708ec..eccbd62c4c 100644
+index 56c5dd6c8a..3cb925720a 100644
 --- a/system/memory.c
 +++ b/system/memory.c
-@@ -38,6 +38,10 @@
+@@ -39,6 +39,10 @@
  
  #include "memory-internal.h"
  
@@ -27,7 +27,7 @@ index 5fc36708ec..eccbd62c4c 100644
  //#define DEBUG_UNASSIGNED
  
  static unsigned memory_region_transaction_depth;
-@@ -1339,7 +1343,11 @@ static uint64_t unassigned_mem_read(void *opaque, hwaddr addr,
+@@ -1315,7 +1319,11 @@ static uint64_t unassigned_mem_read(void *opaque, hwaddr addr,
                                      unsigned size)
  {
  #ifdef DEBUG_UNASSIGNED
@@ -39,7 +39,7 @@ index 5fc36708ec..eccbd62c4c 100644
  #endif
      return 0;
  }
-@@ -1348,8 +1356,12 @@ static void unassigned_mem_write(void *opaque, hwaddr addr,
+@@ -1324,8 +1332,12 @@ static void unassigned_mem_write(void *opaque, hwaddr addr,
                                   uint64_t val, unsigned size)
  {
  #ifdef DEBUG_UNASSIGNED

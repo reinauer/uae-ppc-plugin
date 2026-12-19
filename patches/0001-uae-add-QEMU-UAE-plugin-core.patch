@@ -1,16 +1,18 @@
-From 5e541e625111eaa046a8a72ab27a923717dfbbee Mon Sep 17 00:00:00 2001
+From f1c3a6b1f1407221888e54acbf34a80bd042715e Mon Sep 17 00:00:00 2001
 From: Stefan Reinauer <stefan.reinauer@coreboot.org>
-Date: Wed, 27 May 2026 21:37:19 -0700
-Subject: [PATCH 01/33] uae: add QEMU-UAE plugin core
+Date: Fri, 18 Dec 2026 20:32:13 -0800
+Subject: [PATCH 01/20] uae: add QEMU-UAE plugin core
 
 Add the QEMU-UAE headers, PPC CPU shim, startup path, slirp stubs,
 and internal helper declarations needed by the plugin tree.
 
-Wire the UAE sources into the QEMU 11.0 PPC softmmu build and add
-the QEMU-side hooks used by the host emulator to synchronize with
-CPU execution and drive the exported main loop.
+Wire the UAE sources into the QEMU PPC softmmu build, initialize the
+minimal machine object, containers, TCG wiring, and PPC timebase before
+realizing the PPC CPU, and add the QEMU-side hooks used by the host
+emulator to synchronize with CPU execution and drive the exported main
+loop.
 ---
- meson.build            |   1 +
+ meson.build            |   2 +
  system/cpus.c          |  64 +++++++
  system/runstate.c      |  17 ++
  target/ppc/meson.build |   4 +
@@ -19,13 +21,13 @@ CPU execution and drive the exported main loop.
  uae/log.h              | 101 +++++++++++
  uae/meson.build        |   6 +
  uae/ppc.h              | 140 ++++++++++++++
- uae/qemu-uae-cpu.c     | 401 +++++++++++++++++++++++++++++++++++++++++
- uae/qemu-uae-main.c    | 167 +++++++++++++++++
+ uae/qemu-uae-cpu.c     | 403 +++++++++++++++++++++++++++++++++++++++++
+ uae/qemu-uae-main.c    | 220 ++++++++++++++++++++++
  uae/qemu-uae-slirp.c   |  79 ++++++++
  uae/qemu-uae.h         |  30 +++
  uae/qemu.h             |  70 +++++++
  uae/types.h            |  92 ++++++++++
- 15 files changed, 1309 insertions(+)
+ 15 files changed, 1365 insertions(+)
  create mode 100644 uae/api.h
  create mode 100644 uae/attributes.h
  create mode 100644 uae/log.h
@@ -39,22 +41,23 @@ CPU execution and drive the exported main loop.
  create mode 100644 uae/types.h
 
 diff --git a/meson.build b/meson.build
-index 38bb8b462c..7960685dd5 100644
+index 35e10d8cf1..9edbdea884 100644
 --- a/meson.build
 +++ b/meson.build
-@@ -3848,6 +3848,7 @@ user_ss.add(files('cpu-target.c'))
+@@ -3873,6 +3873,8 @@ common_ss.add(files('cpu-common.c'))
+ user_ss.add(files('cpu-target.c'))
  system_ss.add(files('cpu-target.c'))
  
- subdir('system')
 +subdir('uae')
- 
++
  # Work around a gcc bug/misfeature wherein constant propagation looks
  # through an alias:
+ #   https://gcc.gnu.org/bugzilla/show_bug.cgi?id=99696
 diff --git a/system/cpus.c b/system/cpus.c
-index 04005ae559..1159fdc084 100644
+index 985732217f..97ea5c294c 100644
 --- a/system/cpus.c
 +++ b/system/cpus.c
-@@ -50,6 +50,10 @@
+@@ -43,6 +43,10 @@
  #include "hw/core/hw-error.h"
  #include "trace.h"
  
@@ -65,7 +68,7 @@ index 04005ae559..1159fdc084 100644
  #ifdef CONFIG_LINUX
  
  #include <sys/prctl.h>
-@@ -592,6 +596,66 @@ void qemu_cond_wait_bql(QemuCond *cond)
+@@ -533,6 +537,66 @@ void qemu_cond_wait_bql(QemuCond *cond)
      qemu_cond_wait(cond, &bql);
  }
  
@@ -133,10 +136,10 @@ index 04005ae559..1159fdc084 100644
  {
      qemu_cond_timedwait(cond, &bql, ms);
 diff --git a/system/runstate.c b/system/runstate.c
-index 3c8693ccf3..f5eb062802 100644
+index 56bfc5b07d..ffebed6de6 100644
 --- a/system/runstate.c
 +++ b/system/runstate.c
-@@ -66,6 +66,10 @@
+@@ -67,6 +67,10 @@
  
  #include "trace.h"
  
@@ -147,7 +150,7 @@ index 3c8693ccf3..f5eb062802 100644
  static NotifierList exit_notifiers =
      NOTIFIER_LIST_INITIALIZER(exit_notifiers);
  
-@@ -925,12 +929,25 @@ int qemu_main_loop(void)
+@@ -1079,12 +1083,25 @@ int qemu_main_loop(void)
      int status = EXIT_SUCCESS;
  
      while (!main_loop_should_exit(&status)) {
@@ -604,10 +607,10 @@ index 0000000000..2e23b00ae6
 +#endif /* UAE_PPC_H */
 diff --git a/uae/qemu-uae-cpu.c b/uae/qemu-uae-cpu.c
 new file mode 100644
-index 0000000000..e4ff7fa048
+index 0000000000..b8db7a4049
 --- /dev/null
 +++ b/uae/qemu-uae-cpu.c
-@@ -0,0 +1,401 @@
+@@ -0,0 +1,403 @@
 +/*
 + * PowerPC CPU library code for use with UAE
 + * Copyright 2014 Frode Solheim <frode@fs-uae.net>
@@ -711,6 +714,7 @@ index 0000000000..e4ff7fa048
 +{
 +    PowerPCCPU *cpu = opaque;
 +    cpu_reset(CPU(cpu));
++    cpu_ppc_tb_reset(&cpu->env);
 +}
 +
 +static bool qemu_uae_machine_init(const char *model)
@@ -742,6 +746,7 @@ index 0000000000..e4ff7fa048
 +        return false;
 +    }
 +
++    cpu_ppc_tb_init(state.env, TBFREQ);
 +    qemu_register_reset(qemu_uae_machine_reset, state.cpu);
 +    return true;
 +}
@@ -1011,10 +1016,10 @@ index 0000000000..e4ff7fa048
 +uae_ppc_io_mem_write64_function PPCAPI uae_ppc_io_mem_write64 = NULL;
 diff --git a/uae/qemu-uae-main.c b/uae/qemu-uae-main.c
 new file mode 100644
-index 0000000000..74f68e8160
+index 0000000000..554960d60e
 --- /dev/null
 +++ b/uae/qemu-uae-main.c
-@@ -0,0 +1,167 @@
+@@ -0,0 +1,220 @@
 +/*
 + * QEMU integration code for use with UAE
 + * Copyright 2014 Frode Solheim <frode@fs-uae.net>
@@ -1038,8 +1043,14 @@ index 0000000000..74f68e8160
 +#include "qemu/log.h"
 +#include "qemu/module.h"
 +#include "qemu/main-loop.h"
++#include "qemu/target-info-qom.h"
++#include "qemu/accel.h"
 +#include "qemu-version.h"
 +#include "qapi/error.h"
++#include "qom/object.h"
++#include "exec/cpu-common.h"
++#include "hw/core/boards.h"
++#include "system/memory-internal.h"
 +#include "system/system.h"
 +#include "system/cpus.h"
 +#include "system/runstate.h"
@@ -1076,6 +1087,53 @@ index 0000000000..74f68e8160
 +    bool exit_main_loop;
 +} state;
 +
++static bool qemu_uae_create_machine(void)
++{
++    static const char *const containers[] = {
++        "unattached",
++        "peripheral",
++        "peripheral-anon",
++    };
++    ObjectClass *machine_class;
++    AccelClass *accel_class;
++    AccelState *accel;
++    int ret;
++
++    if (current_machine) {
++        return true;
++    }
++
++    machine_class = object_class_by_name(MACHINE_TYPE_NAME("none"));
++    if (!machine_class) {
++        uae_log("QEMU: failed to find none machine class\n");
++        return false;
++    }
++
++    current_machine = MACHINE(object_new_with_class(machine_class));
++    object_property_add_child(object_get_root(), "machine",
++                              OBJECT(current_machine));
++    for (int i = 0; i < G_N_ELEMENTS(containers); i++) {
++        object_property_add_new_container(OBJECT(current_machine),
++                                          containers[i]);
++    }
++    machine_memory_init();
++
++    accel_class = accel_find("tcg");
++    if (!accel_class) {
++        uae_log("QEMU: failed to find TCG accelerator\n");
++        return false;
++    }
++
++    accel = ACCEL(object_new_with_class(OBJECT_CLASS(accel_class)));
++    ret = accel_init_machine(accel, current_machine);
++    if (ret < 0) {
++        uae_log("QEMU: failed to initialize TCG accelerator: %d\n", ret);
++        return false;
++    }
++    accel_init_interfaces(accel_class);
++    return true;
++}
++
 +void qemu_uae_set_started(void)
 +{
 +    state.started = true;
@@ -1106,9 +1164,11 @@ index 0000000000..74f68e8160
 +    uae_log("QEMU: Initialize QEMU-UAE (QEMU %s + API %d.%d.%d)\n",
 +            QEMU_FULL_VERSION, major, minor, revision);
 +
-+    /* Initialize the class system (and probably other stuff) */
-+    uae_log("QEMU: MODULE_INIT_QOM\n");
-+    module_call_init(MODULE_INIT_QOM);
++    /* Set target information before registering target-dependent QOM types. */
++    module_call_init(MODULE_INIT_TARGET_INFO);
++    target_info_qom_set_target();
++    uae_log("QEMU: qemu_init_subsystems\n");
++    qemu_init_subsystems();
 +
 +    /* qemu_init_main_loop installs signals */
 +    /* FIXME: could conflict with UAE */
@@ -1116,16 +1176,14 @@ index 0000000000..74f68e8160
 +    if (err) {
 +        uae_log("QEMU: qemu_init_main_loop failed: %s\n", error_get_pretty(err));
 +        error_free(err);
++        qemu_uae_mutex_unlock();
 +        return false;
 +    }
 +
-+    /* Initialize conditions and mutex needed by CPU emulation */
-+    qemu_init_cpu_loop();
-+
-+    /* Lock BQL */
-+    qemu_uae_mutex_lock();
-+
-+    qemu_thread_naming(true);
++    if (!qemu_uae_create_machine()) {
++        qemu_uae_mutex_unlock();
++        return false;
++    }
 +
 +    qemu_uae_mutex_unlock();
 +    return true;

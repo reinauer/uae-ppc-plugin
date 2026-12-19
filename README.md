@@ -4,24 +4,25 @@ This repository contains the patch deck and helper script used to build the
 QEMU-UAE PowerPC plugin for UAE-based Amiga emulators.
 
 The source branch for the QEMU-UAE patch deck is
-[`qemu-v11.1.4-uae` in `reinauer/qemu`](https://github.com/reinauer/qemu/tree/qemu-v11.1.4-uae).
+[`qemu-v11.2.0-uae` in `reinauer/qemu`](https://github.com/reinauer/qemu/tree/qemu-v11.2.0-uae).
 
 The helper downloads the upstream QEMU source archive, verifies its SHA-256
 checksum, applies the ordered version-specific patches, and builds
 `qemu-uae.so` on Unix/macOS or `qemu-uae.dll` on Windows. By default it builds
-QEMU 11.1.4.
+QEMU 11.2.0.
 
-The QEMU 11.1.4 and 11.2.0-rc3 decks include PowerPC speed-ups: floating
-point on the host FPU when the result is identical to softfloat's, jump caches for indirect
-and cross-page branches, fused compare-and-branch, idle-loop halting, TLB
-congruence-class flushes and fewer global-lock round trips. Each can be
-turned off at run time with an environment variable; the list is in
-the QEMU-UAE README the deck installs. The Windows 32-bit plugin
-(QEMU 9.2.4) does not include them.
+The QEMU 11.2.0 deck includes PowerPC speed-ups: floating point on the host
+FPU when the result is identical to softfloat's, jump caches for indirect and
+cross-page branches, fused compare-and-branch, idle-loop halting, TLB
+congruence-class flushes, and fewer global-lock round trips, as well as the
+6xx `lwarx` reservation fix across interrupts. Each speed-up can be turned off
+at run time with an environment variable; the list is in the QEMU-UAE README
+the deck installs. The Windows 32-bit plugin (QEMU 9.2.4) does not include
+them.
 
 QEMU 11 no longer supports system emulator builds on 32-bit hosts, so this
 repository builds the Windows 64-bit and Windows ARM64 plugins from QEMU
-11.1.4, while the Windows 32-bit workflow builds from QEMU 9.2.4 with the
+11.2.0, while the Windows 32-bit workflow builds from QEMU 9.2.4 with the
 self-contained deck in `patches-qemu-9.2.4/`. The helper selects it
 automatically; no extra patch directory is needed.
 
@@ -64,8 +65,8 @@ Run:
 
 By default this creates:
 
-- `build/downloads/qemu-11.1.4.tar.xz`
-- `build/qemu-11.1.4-uae/`
+- `build/downloads/qemu-11.2.0.tar.xz`
+- `build/qemu-11.2.0-uae/`
 - `build/qemu-uae.so` or `build/qemu-uae.dll`
 
 Windows builds pass QEMU's `--static` option so GLib, zlib, winpthread, and
@@ -85,23 +86,13 @@ Useful options:
 ./build-qemu-uae-plugin.sh -- --disable-debug-info
 ```
 
-## Release candidate and older sources
+## Patch replay and 32-bit Windows source
 
-QEMU 11.1.4 is the default release. The separate
-[`qemu-v11.2.0-rc3-uae` branch](https://github.com/reinauer/qemu/tree/qemu-v11.2.0-rc3-uae)
-and `patches-qemu-11.2.0-rc3/` deck track the release candidate for testing:
-
-```sh
-QEMU_UAE_QEMU_VERSION=11.2.0-rc3 ./build-qemu-uae-plugin.sh
-```
-
-`QEMU_UAE_QEMU_VERSION=11.1.3` selects the previous release without the
-PowerPC speed-ups (deck `patches-qemu-11.1.3/`, branch
-[`qemu-v11.1.3-uae`](https://github.com/reinauer/qemu/tree/qemu-v11.1.3-uae)),
-and `QEMU_UAE_QEMU_VERSION=11.0.1` still selects the older source and deck.
-All supported versions include the memory-region ownership fix from
-[Amiberry PR #4](https://github.com/BlitterStudio/amiberry-qemu-uae/pull/4).
-The existing atomic JIT-flush request and vCPU pause fixes are retained.
+QEMU 11.2.0 is the default release (`patches/`). For 32-bit Windows hosts,
+`QEMU_UAE_QEMU_VERSION=9.2.4` selects QEMU 9.2.4 and `patches-qemu-9.2.4/`.
+Both decks include the memory-region ownership fix from
+[Amiberry PR #4](https://github.com/BlitterStudio/amiberry-qemu-uae/pull/4),
+atomic JIT-flush request handling, and vCPU pause re-arming.
 
 Patches apply with zero fuzz. A complete deck is checked in reverse order
 on temporary copies to recognize an already-patched source tree. If a

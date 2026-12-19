@@ -1,7 +1,7 @@
-From bcf8a70f3ed4eff2ddfcd0b0fee2fabb73baed33 Mon Sep 17 00:00:00 2001
+From 5020ec5bf0621f2c560b995f517bbdca69ba4785 Mon Sep 17 00:00:00 2001
 From: Stefan <stefan.reinauer@coreboot.org>
 Date: Sat, 17 Jan 2026 20:37:45 -0800
-Subject: [PATCH 02/33] target/ppc: allow UAE invalid instruction bits
+Subject: [PATCH 02/20] target/ppc: allow UAE invalid instruction bits
 
 Skip the invalid-bits check for PPC instructions when QEMU_UAE is
 enabled.
@@ -13,10 +13,10 @@ so accepting them matches the accelerator behavior expected by UAE.
  1 file changed, 7 insertions(+)
 
 diff --git a/target/ppc/translate.c b/target/ppc/translate.c
-index 506b7fd3b8..01c23b0dba 100644
+index dccae25bb4..c07fa39430 100644
 --- a/target/ppc/translate.c
 +++ b/target/ppc/translate.c
-@@ -6505,6 +6505,12 @@ static bool decode_legacy(PowerPCCPU *cpu, DisasContext *ctx, uint32_t insn)
+@@ -4979,6 +4979,12 @@ static bool decode_legacy(PowerPCCPU *cpu, DisasContext *ctx, uint32_t insn)
          inval = handler->inval1;
      }
  
@@ -29,7 +29,7 @@ index 506b7fd3b8..01c23b0dba 100644
      if (unlikely((insn & inval) != 0)) {
          qemu_log_mask(LOG_GUEST_ERROR, "invalid bits: %08x for opcode: "
                        "%02x - %02x - %02x - %02x (%08x) "
-@@ -6513,6 +6519,7 @@ static bool decode_legacy(PowerPCCPU *cpu, DisasContext *ctx, uint32_t insn)
+@@ -4987,6 +4993,7 @@ static bool decode_legacy(PowerPCCPU *cpu, DisasContext *ctx, uint32_t insn)
                        insn, ctx->cia);
          return false;
      }

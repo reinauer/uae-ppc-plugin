@@ -1,7 +1,7 @@
-From 8e3eea0aa60ea8fbeeaaf7af558c353bf51fb65d Mon Sep 17 00:00:00 2001
+From ce9cc08be1d93d79102f5106b85193f3faec1d73 Mon Sep 17 00:00:00 2001
 From: Stefan Reinauer <stefan.reinauer@coreboot.org>
-Date: Wed, 27 May 2026 21:39:07 -0700
-Subject: [PATCH 04/33] meson: build lean QEMU-UAE shared library
+Date: Fri, 18 Dec 2026 20:33:43 -0800
+Subject: [PATCH 04/20] meson: build lean QEMU-UAE shared library
 
 Add the qemu_uae Meson option and configure wrapper used to build
 QEMU as a WinUAE and FS-UAE PPC plugin shared library.
@@ -10,23 +10,22 @@ Build qemu-uae.so for the PPC target, request static PIC support,
 limit exported symbols to the host ABI, and disable unrelated tools,
 UI, audio, block, network, smartcard, RDMA, and host-library backends.
 ---
- configure-qemu-uae        | 97 +++++++++++++++++++++++++++++++++++++++
+ configure-qemu-uae        | 96 +++++++++++++++++++++++++++++++++++++++
  meson.build               | 32 +++++++++++++
  meson_options.txt         |  2 +
  uae/qemu-uae-ld64.symbols | 20 ++++++++
- uae/qemu-uae-main.c       |  2 -
  uae/qemu-uae.symbols      | 25 ++++++++++
- 6 files changed, 176 insertions(+), 2 deletions(-)
+ 5 files changed, 175 insertions(+)
  create mode 100755 configure-qemu-uae
  create mode 100644 uae/qemu-uae-ld64.symbols
  create mode 100644 uae/qemu-uae.symbols
 
 diff --git a/configure-qemu-uae b/configure-qemu-uae
 new file mode 100755
-index 0000000000..3465761358
+index 0000000000..12b79325fd
 --- /dev/null
 +++ b/configure-qemu-uae
-@@ -0,0 +1,97 @@
+@@ -0,0 +1,96 @@
 +#!/bin/sh -e
 +#
 +# Configure script for building QEMU-UAE plugin
@@ -106,7 +105,6 @@ index 0000000000..3465761358
 +    --disable-guest-agent \
 +    --disable-linux-aio \
 +    --disable-seccomp \
-+    --disable-glusterfs \
 +    --disable-capstone \
 +    --disable-numa \
 +    --disable-rdma \
@@ -125,10 +123,10 @@ index 0000000000..3465761358
 +    --disable-vpc \
 +    "$@"
 diff --git a/meson.build b/meson.build
-index 7960685dd5..043e12cba1 100644
+index 9edbdea884..d7dfd79c96 100644
 --- a/meson.build
 +++ b/meson.build
-@@ -2438,6 +2438,7 @@ config_host_data.set('CONFIG_COCOA', cocoa.found())
+@@ -2442,6 +2442,7 @@ config_host_data.set('CONFIG_COCOA', cocoa.found())
  config_host_data.set('CONFIG_DARWIN', host_os == 'darwin')
  config_host_data.set('CONFIG_FDT', fdt.found())
  config_host_data.set('CONFIG_FUZZ', get_option('fuzzing'))
@@ -136,7 +134,7 @@ index 7960685dd5..043e12cba1 100644
  config_host_data.set('CONFIG_GCOV', get_option('b_coverage'))
  config_host_data.set('CONFIG_LIBUDEV', libudev.found())
  config_host_data.set('CONFIG_LINUX', host_os == 'linux')
-@@ -4450,6 +4451,37 @@ foreach target : target_dirs
+@@ -4514,6 +4515,37 @@ foreach target : target_dirs
        exe_name += '-unsigned'
      endif
  
@@ -175,10 +173,10 @@ index 7960685dd5..043e12cba1 100644
                 install: true,
                 c_args: c_args,
 diff --git a/meson_options.txt b/meson_options.txt
-index a07cb47d35..790264022c 100644
+index ada233473e..da7a78192d 100644
 --- a/meson_options.txt
 +++ b/meson_options.txt
-@@ -47,6 +47,8 @@ option('docs', type : 'feature', value : 'auto',
+@@ -49,6 +49,8 @@ option('docs', type : 'feature', value : 'auto',
         description: 'Documentations build support')
  option('fuzzing', type : 'boolean', value: false,
         description: 'build fuzzing targets')
@@ -213,19 +211,6 @@ index 0000000000..4a82508d71
 +_uae_ppc_io_mem_write
 +_uae_ppc_io_mem_write64
 +_uae_slirp_output
-diff --git a/uae/qemu-uae-main.c b/uae/qemu-uae-main.c
-index 74f68e8160..ebe0543adf 100644
---- a/uae/qemu-uae-main.c
-+++ b/uae/qemu-uae-main.c
-@@ -108,8 +108,6 @@ static bool initialize(void)
-     /* Lock BQL */
-     qemu_uae_mutex_lock();
- 
--    qemu_thread_naming(true);
--
-     qemu_uae_mutex_unlock();
-     return true;
- }
 diff --git a/uae/qemu-uae.symbols b/uae/qemu-uae.symbols
 new file mode 100644
 index 0000000000..c15ee3eb5d
