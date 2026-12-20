@@ -1,7 +1,7 @@
 From ada537686e9b7a5b61a246bca6ad0de83e4d1eb4 Mon Sep 17 00:00:00 2001
 From: ShK <shk@localhost>
 Date: Sat, 12 Dec 2026 20:52:16 -0800
-Subject: [PATCH 19/20] target/ppc: keep the lwarx reservation across
+Subject: [PATCH 19/28] target/ppc: keep the lwarx reservation across
  interrupts on 6xx
 
 QEMU drops the reservation on every interrupt entry and on rfi. 603/604/G2

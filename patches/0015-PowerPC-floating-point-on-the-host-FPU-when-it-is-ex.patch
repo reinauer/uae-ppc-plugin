@@ -1,7 +1,7 @@
 From 370ee849f28ba4b106c49cd718f0094fa4d3531e Mon Sep 17 00:00:00 2001
 From: orgin <orgin@users.noreply.github.com>
 Date: Fri, 18 Dec 2026 20:34:45 -0800
-Subject: [PATCH 15/20] PowerPC floating point on the host FPU when it is exact
+Subject: [PATCH 15/28] PowerPC floating point on the host FPU when it is exact
 
 Standard QEMU translates an FP arithmetic instruction into four helper
 calls (reset softfloat flags, softfloat operation, FPRF, FPSCR status

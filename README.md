@@ -14,11 +14,15 @@ QEMU 11.2.0.
 The QEMU 11.2.0 deck includes PowerPC speed-ups: floating point on the host
 FPU when the result is identical to softfloat's, jump caches for indirect and
 cross-page branches, fused compare-and-branch, idle-loop halting, TLB
-congruence-class flushes, and fewer global-lock round trips, as well as the
-6xx `lwarx` reservation fix across interrupts. Each speed-up can be turned off
-at run time with an environment variable; the list is in the QEMU-UAE README
-the deck installs. The Windows 32-bit plugin (QEMU 9.2.4) does not include
-them.
+congruence-class flushes, and fewer global-lock round trips, as well as 6xx
+compatibility fixes for iFUSION (`lwarx` reservation across interrupts),
+BlizzardPPC (`MSR[ILE]` preservation across 6xx exceptions and `rfi`), and
+MorphOS (shared RAMBlock aliasing for overlapping host mappings, and skipping
+`dcbf`/`dcbst`/`icbi` translation probes on 32-bit hash MMU by default,
+disableable via `QEMU_PPC_CACHEOP_NOFAULT=0` or model option
+`no_cacheop_nofault`). Each speed-up can be turned off at run time with an
+environment variable; the list is in the QEMU-UAE README the deck installs.
+The Windows 32-bit plugin (QEMU 9.2.4) does not include them.
 
 QEMU 11 no longer supports system emulator builds on 32-bit hosts, so this
 repository builds the Windows 64-bit and Windows ARM64 plugins from QEMU

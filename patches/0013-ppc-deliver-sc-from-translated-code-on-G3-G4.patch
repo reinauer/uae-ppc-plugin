@@ -1,7 +1,7 @@
 From a50336da9f56976234d7b3c6fa8d082982787d25 Mon Sep 17 00:00:00 2001
 From: "orgin.org" <orgin.org@gmail.com>
 Date: Sun, 29 Nov 2026 22:26:24 +0100
-Subject: [PATCH 13/20] ppc: deliver sc from translated code on G3/G4
+Subject: [PATCH 13/28] ppc: deliver sc from translated code on G3/G4
 
 sc raised an exception: longjmp out of the TB, the BQL in the CPU loop to
 deliver it, then a fresh TB lookup. For the 7xx and 74xx exception models

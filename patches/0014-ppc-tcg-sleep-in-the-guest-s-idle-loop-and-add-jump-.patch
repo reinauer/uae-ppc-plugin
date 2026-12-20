@@ -1,7 +1,7 @@
 From c2381026abd7a526a72614ade3529762f77c4857 Mon Sep 17 00:00:00 2001
 From: orgin <orgin@users.noreply.github.com>
 Date: Fri, 18 Dec 2026 20:34:44 -0800
-Subject: [PATCH 14/20] ppc, tcg: sleep in the guest's idle loop and add
+Subject: [PATCH 14/28] ppc, tcg: sleep in the guest's idle loop and add
  jump-site caches
 
 Idle: a branch to itself ("b .", the AmigaOS 4 kernel's idle loop)

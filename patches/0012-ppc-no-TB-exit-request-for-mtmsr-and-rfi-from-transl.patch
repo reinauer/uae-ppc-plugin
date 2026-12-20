@@ -1,7 +1,7 @@
 From 2df1eeeed58d8049ae971d38f95cb3fbbb7c3475 Mon Sep 17 00:00:00 2001
 From: "orgin.org" <orgin.org@gmail.com>
 Date: Sun, 29 Nov 2026 22:26:24 +0100
-Subject: [PATCH 12/20] ppc: no TB-exit request for mtmsr and rfi from
+Subject: [PATCH 12/28] ppc: no TB-exit request for mtmsr and rfi from
  translated code
 
 hreg_store_msr asked the CPU to leave the TB (cpu_interrupt_exittb, which

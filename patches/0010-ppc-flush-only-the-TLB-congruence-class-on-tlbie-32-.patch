@@ -1,7 +1,7 @@
 From a1ce6e52b75bd1b27e2dc51b52c3c893b14706c7 Mon Sep 17 00:00:00 2001
 From: orgin <orgin@users.noreply.github.com>
 Date: Fri, 18 Dec 2026 20:34:44 -0800
-Subject: [PATCH 10/20] ppc: flush only the TLB congruence class on tlbie
+Subject: [PATCH 10/28] ppc: flush only the TLB congruence class on tlbie
  (32-bit hash MMU)
 
 QEMU turned every tlbie on POWERPC_MMU_32B into a full TLB and jump
