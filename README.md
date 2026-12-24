@@ -22,7 +22,11 @@ MorphOS (shared RAMBlock aliasing for overlapping host mappings, and skipping
 disableable via `QEMU_PPC_CACHEOP_NOFAULT=0` or model option
 `no_cacheop_nofault`). Each speed-up can be turned off at run time with an
 environment variable; the list is in the QEMU-UAE README the deck installs.
-The Windows 32-bit plugin (QEMU 9.2.4) does not include them.
+The Windows 32-bit plugin (QEMU 9.2.4) omits the PowerPC speed-ups and shared
+RAMBlock aliasing, but includes the Windows 11 timer-resolution fix,
+decrementer zero-write fix, 6xx `lwarx` reservation and `MSR[ILE]` fixes
+(iFUSION and BlizzardPPC), startup race fix, model option parser / `NULL` CPU
+guards, and `cacheop_nofault`.
 
 QEMU 11 no longer supports system emulator builds on 32-bit hosts, so this
 repository builds the Windows 64-bit and Windows ARM64 plugins from QEMU

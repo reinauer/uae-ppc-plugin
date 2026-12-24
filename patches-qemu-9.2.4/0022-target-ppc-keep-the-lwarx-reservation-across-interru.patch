@@ -1,0 +1,56 @@
+From 6c380b8dd0501e3521d12b6be2edce3c1b72e4fe Mon Sep 17 00:00:00 2001
+From: ShK <shk@localhost>
+Date: Wed, 23 Dec 2026 18:02:37 -0800
+Subject: [PATCH] target/ppc: keep the lwarx reservation across interrupts on
+ 6xx
+
+QEMU drops the reservation on every interrupt entry and on rfi. 603/604/G2
+hardware does not; software clears it with a dummy stwcx. at context switch.
+iFUSION runs the Mac OS NanoKernel in user mode and emulates the privileged
+mfsprg that the NanoKernel spinlock executes between lwarx and stwcx.; with
+the reservation dropped by the trap, stwcx. never succeeds and the Mac never boots.
+---
+ target/ppc/excp_helper.c | 20 ++++++++++++++++----
+ 1 file changed, 16 insertions(+), 4 deletions(-)
+
+diff --git a/target/ppc/excp_helper.c b/target/ppc/excp_helper.c
+index 9f811af..af14bf3 100644
+--- a/target/ppc/excp_helper.c
++++ b/target/ppc/excp_helper.c
+@@ -416,8 +416,18 @@ static void powerpc_set_excp_state(PowerPCCPU *cpu, target_ulong vector,
+      */
+     check_tlb_flush(env, false);
+ 
+-    /* Reset the reservation */
+-    env->reserve_addr = -1;
++    /*
++     * Reset the reservation. 603/604/G2 (POWERPC_EXCP_6xx) hardware keeps it
++     * across an interrupt: the architecture says interrupts are not
++     * guaranteed to clear reservations and system software clears them with
++     * a dummy stwcx. at context switch. Guests that emulate a privileged
++     * instruction between lwarx and stwcx. (iFUSION running the Mac OS
++     * NanoKernel in user mode traps mfsprg inside its spinlock) livelock if
++     * the trap drops the reservation.
++     */
++    if (env->excp_model != POWERPC_EXCP_6xx) {
++        env->reserve_addr = -1;
++    }
+ }
+ 
+ #ifdef CONFIG_TCG
+@@ -2667,8 +2677,10 @@ static void do_rfi(CPUPPCState *env, target_ulong nip, target_ulong msr)
+      * insn of a TB
+      */
+     cpu_interrupt_exittb(env_cpu(env));
+-    /* Reset the reservation */
+-    env->reserve_addr = -1;
++    /* Reset the reservation (kept on 6xx, see powerpc_set_excp_state()) */
++    if (env->excp_model != POWERPC_EXCP_6xx) {
++        env->reserve_addr = -1;
++    }
+ 
+     /* Context synchronizing: check if TCG TLB needs flush */
+     check_tlb_flush(env, false);
+-- 
+2.54.0 (Apple Git-157)
+
