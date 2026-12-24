@@ -158,8 +158,12 @@ if [[ -n "${jobs}" ]]; then
     rpmbuild_args+=(--define "_smp_build_ncpus ${jobs}")
 fi
 
-# Skip debuginfo subpackages in standalone/CI builds; OBS builds them itself.
-rpmbuild_args+=(--define "debug_package %{nil}")
+# Skip debuginfo subpackages in standalone/CI builds (OBS builds them itself)
+# and strip qemu-uae.so explicitly since openSUSE omits brp-strip without it.
+rpmbuild_args+=(
+    --define "debug_package %{nil}"
+    --define "strip_plugin 1"
+)
 
 rpmbuild "${rpmbuild_args[@]}" "${work_dir}/SPECS/winuae-ppc-plugin.spec"
 

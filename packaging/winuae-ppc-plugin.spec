@@ -77,6 +77,7 @@ export QEMU_UAE_QEMU_VERSION=%{qemu_version}
 %install
 install -Dpm0755 qemu-uae.so \
     "%{buildroot}%{_libdir}/winuae/plugins/qemu-uae.so"
+%{?strip_plugin:strip --strip-unneeded "%{buildroot}%{_libdir}/winuae/plugins/qemu-uae.so"}
 
 %files
 %license build/qemu-%{qemu_version}-uae/COPYING
