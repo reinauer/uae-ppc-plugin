@@ -1,0 +1,137 @@
+name: Build Linux DEB QEMU-UAE PPC plugin
+
+on:
+  workflow_dispatch:
+    inputs:
+      pkg_version:
+        description: "Base Debian package version (e.g. 11.2.0-2); defaults to <qemu-version>-1"
+        required: false
+        type: string
+        default: ""
+  workflow_call:
+    inputs:
+      pkg_version:
+        description: "Base Debian package version (e.g. 11.2.0-2); defaults to <qemu-version>-1"
+        required: false
+        type: string
+        default: ""
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+    branches:
+      - main
+      - master
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  DEBIAN_FRONTEND: noninteractive
+
+jobs:
+  build-linux-deb:
+    name: Build Linux DEB (${{ matrix.label }})
+    runs-on: ubuntu-24.04
+    container:
+      image: ${{ matrix.image }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: Ubuntu 26.04 LTS
+            slug: ubuntu-26.04
+            distro_tag: ubuntu26.04
+            image: ubuntu:26.04
+            upload_raw: true
+          - label: Debian 13
+            slug: debian-13
+            distro_tag: debian13
+            image: debian:13
+            upload_raw: false
+
+    steps:
+      - name: Install build dependencies
+        run: |
+          set -euo pipefail
+
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            build-essential \
+            ca-certificates \
+            curl \
+            dpkg-dev \
+            file \
+            git \
+            libglib2.0-dev \
+            meson \
+            ninja-build \
+            patch \
+            pkg-config \
+            python3 \
+            python3-venv \
+            tar \
+            xz-utils
+
+      - name: Checkout QEMU-UAE PPC plugin builder
+        uses: actions/checkout@v4
+
+      - name: Build QEMU-UAE PPC plugin and DEB package
+        env:
+          INPUT_PKG_VERSION: ${{ inputs.pkg_version }}
+        run: |
+          set -euo pipefail
+
+          build_dir="${GITHUB_WORKSPACE}/build/${{ matrix.slug }}"
+          raw_dir="${GITHUB_WORKSPACE}/artifacts/raw-${{ matrix.slug }}"
+          deb_dir="${GITHUB_WORKSPACE}/artifacts/deb-${{ matrix.slug }}"
+          mkdir -p "${raw_dir}" "${deb_dir}"
+
+          export QEMU_UAE_WORK_DIR="${build_dir}/qemu-uae"
+          export QEMU_UAE_NINJA="$(command -v ninja)"
+
+          ./build-qemu-uae-plugin.sh \
+            --clean \
+            --output "${raw_dir}/qemu-uae.so" \
+            --jobs "$(getconf _NPROCESSORS_ONLN)"
+
+          strip --strip-unneeded "${raw_dir}/qemu-uae.so"
+          file "${raw_dir}/qemu-uae.so"
+
+          qemu_ver="$(sed -n 's/^qemu_version="\${QEMU_UAE_QEMU_VERSION:-\([^}]*\)}"$/\1/p' build-qemu-uae-plugin.sh)"
+          base_ver="${INPUT_PKG_VERSION:-${qemu_ver}-1}"
+          if [[ "${base_ver}" != *-* ]]; then
+            base_ver="${base_ver}-1"
+          fi
+          pkg_ver="${base_ver}~${{ matrix.distro_tag }}"
+
+          ./packaging/build-deb.sh \
+            --plugin "${raw_dir}/qemu-uae.so" \
+            --qemu-version "${qemu_ver}" \
+            --version "${pkg_ver}" \
+            --work-dir "${build_dir}/deb" \
+            --output-dir "${deb_dir}"
+
+          deb_file="$(find "${deb_dir}" -maxdepth 1 -type f -name '*.deb' | head -n 1)"
+          apt-get install --simulate "${deb_file}"
+
+      - name: Upload raw Ubuntu 26.04 plugin
+        if: matrix.upload_raw
+        uses: actions/upload-artifact@v4
+        with:
+          name: qemu-uae-ubuntu-26.04
+          path: artifacts/raw-ubuntu-26.04/qemu-uae.so
+          if-no-files-found: error
+
+      - name: Upload DEB package
+        uses: actions/upload-artifact@v4
+        with:
+          name: winuae-ppc-plugin-deb-${{ matrix.slug }}
+          path: artifacts/deb-${{ matrix.slug }}/*.deb
+          if-no-files-found: error

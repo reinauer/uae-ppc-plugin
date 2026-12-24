@@ -1,0 +1,166 @@
+name: Build Linux RPM QEMU-UAE PPC plugin
+
+on:
+  workflow_dispatch:
+    inputs:
+      pkg_release:
+        description: "RPM Release number (e.g. 2); defaults to 1"
+        required: false
+        type: string
+        default: "1"
+  workflow_call:
+    inputs:
+      pkg_release:
+        description: "RPM Release number (e.g. 2); defaults to 1"
+        required: false
+        type: string
+        default: "1"
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+    branches:
+      - main
+      - master
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build-linux-rpm:
+    name: Build Linux RPM (${{ matrix.label }})
+    runs-on: ubuntu-24.04
+    container:
+      image: ${{ matrix.image }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: openSUSE Tumbleweed
+            slug: opensuse-tumbleweed
+            image: registry.opensuse.org/opensuse/tumbleweed:latest
+            pkg_mgr: zypper
+            dist_tag: .suse_tw
+          - label: Fedora 43
+            slug: fedora-43
+            image: fedora:43
+            pkg_mgr: dnf
+            dist_tag: ""
+
+    steps:
+      - name: Install build dependencies (openSUSE)
+        if: matrix.pkg_mgr == 'zypper'
+        run: |
+          set -euo pipefail
+
+          zypper --non-interactive refresh
+          zypper --non-interactive install --no-recommends \
+            bash \
+            ca-certificates \
+            curl \
+            diffutils \
+            file \
+            findutils \
+            gawk \
+            gcc \
+            gcc-c++ \
+            git-core \
+            glib2-devel \
+            gzip \
+            libfdt-devel \
+            make \
+            meson \
+            ninja \
+            patch \
+            pkg-config \
+            python3-base \
+            python3-pip \
+            python3-setuptools \
+            python3-wheel \
+            rpm-build \
+            tar \
+            xz \
+            zlib-devel
+
+      - name: Install build dependencies (Fedora)
+        if: matrix.pkg_mgr == 'dnf'
+        run: |
+          set -euo pipefail
+
+          dnf install -y --setopt=install_weak_deps=False \
+            bash \
+            ca-certificates \
+            curl-minimal \
+            diffutils \
+            file \
+            findutils \
+            gawk \
+            gcc \
+            gcc-c++ \
+            git-core \
+            glib2-devel \
+            gzip \
+            libfdt-devel \
+            make \
+            meson \
+            ninja-build \
+            patch \
+            pkgconf-pkg-config \
+            'pkgconfig(glib-2.0)' \
+            'pkgconfig(gmodule-2.0)' \
+            'pkgconfig(zlib)' \
+            python3-devel \
+            python3-distlib \
+            python3-packaging \
+            python3-pip \
+            python3-setuptools \
+            python3-wheel \
+            rpm-build \
+            tar \
+            xz
+
+      - name: Checkout QEMU-UAE PPC plugin builder
+        uses: actions/checkout@v4
+
+      - name: Build RPM package
+        env:
+          INPUT_PKG_RELEASE: ${{ inputs.pkg_release }}
+          DIST_TAG: ${{ matrix.dist_tag }}
+        run: |
+          set -euo pipefail
+
+          build_dir="${GITHUB_WORKSPACE}/build/rpm-${{ matrix.slug }}"
+          rpm_dir="${GITHUB_WORKSPACE}/artifacts/rpm-${{ matrix.slug }}"
+          pkg_release="${INPUT_PKG_RELEASE:-1}"
+
+          rpm_args=(
+            --release "${pkg_release}"
+            --work-dir "${build_dir}"
+            --output-dir "${rpm_dir}"
+            --jobs "$(getconf _NPROCESSORS_ONLN)"
+          )
+          if [[ -n "${DIST_TAG}" ]]; then
+            rpm_args+=(--dist "${DIST_TAG}")
+          fi
+
+          ./packaging/build-rpm.sh "${rpm_args[@]}"
+
+          rpm_file="$(find "${rpm_dir}" -maxdepth 1 -type f -name '*.rpm' | head -n 1)"
+          if [[ "${{ matrix.pkg_mgr }}" == "zypper" ]]; then
+            zypper --non-interactive --no-gpg-checks install --dry-run "${rpm_file}"
+          else
+            dnf install -y --setopt=tsflags=test "${rpm_file}"
+          fi
+
+      - name: Upload RPM package
+        uses: actions/upload-artifact@v4
+        with:
+          name: winuae-ppc-plugin-rpm-${{ matrix.slug }}
+          path: artifacts/rpm-${{ matrix.slug }}/*.rpm
+          if-no-files-found: error

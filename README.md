@@ -120,3 +120,31 @@ compiler/linker and makes internal symbol interposition unavailable. It
 retains the normal hardening flags. Measure a representative PPC workload
 before adopting it; a successful build is not evidence of a speedup.
 macOS and Windows reject this option.
+
+## Linux packages (DEB and RPM)
+
+Ready-made `winuae-ppc-plugin` packages install `qemu-uae.so` into WinUAE's
+external plugin directory (`/usr/lib/<multiarch>/winuae/plugins/` on Debian
+and Ubuntu; `%{_libdir}/winuae/plugins/` on openSUSE and Fedora) for WinUAE
+builds configured with `-DWINUAE_UNIX_EXTERNAL_QEMU_UAE_PLUGIN=ON`.
+
+Build a Debian/Ubuntu `.deb` locally:
+
+```sh
+./packaging/build-deb.sh
+```
+
+Build an openSUSE or Fedora `.rpm` locally using
+`packaging/winuae-ppc-plugin.spec`:
+
+```sh
+./packaging/build-rpm.sh
+```
+
+`packaging/winuae-ppc-plugin.spec` can also be used directly in OBS or
+standalone `rpmbuild` with the official QEMU source archive (`Source1`).
+
+GitHub Actions builds DEBs (Ubuntu 26.04 LTS, Debian 13) and RPMs (openSUSE
+Tumbleweed, Fedora 43) on every push/PR, and pushing a `v*` tag triggers
+`.github/workflows/release.yml` to assemble all platform archives, DEBs,
+RPMs, and `SHA256SUMS` into a draft GitHub Release.

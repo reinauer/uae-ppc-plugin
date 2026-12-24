@@ -1,0 +1,199 @@
+name: Release QEMU-UAE PPC plugin
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v11.2.0-3); defaults to current ref"
+        required: false
+        type: string
+        default: ""
+      create_release:
+        description: "Create or update a draft GitHub Release for the tag"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    name: Resolve release metadata
+    runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      release_ver: ${{ steps.meta.outputs.release_ver }}
+      qemu_ver: ${{ steps.meta.outputs.qemu_ver }}
+      pkg_release: ${{ steps.meta.outputs.pkg_release }}
+      publish: ${{ steps.meta.outputs.publish }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compute release version fields
+        id: meta
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_CREATE_RELEASE: ${{ inputs.create_release }}
+        run: |
+          set -euo pipefail
+
+          qemu_ver="$(sed -n 's/^qemu_version="\${QEMU_UAE_QEMU_VERSION:-\([^}]*\)}"$/\1/p' build-qemu-uae-plugin.sh)"
+          if [[ -n "${INPUT_TAG}" ]]; then
+            tag="${INPUT_TAG}"
+          elif [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            tag="${GITHUB_REF_NAME}"
+          else
+            tag="v${qemu_ver}-1"
+          fi
+
+          release_ver="${tag#v}"
+          if [[ "${release_ver}" == *-* ]]; then
+            pkg_release="${release_ver#*-}"
+          else
+            pkg_release="1"
+          fi
+          # RPM Release must be alphanumeric/dots/underscores; fall back to 1 if non-numeric.
+          if [[ ! "${pkg_release}" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then
+            pkg_release="1"
+          fi
+
+          publish="false"
+          if [[ "${GITHUB_EVENT_NAME}" == "push" && "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            publish="true"
+          elif [[ "${INPUT_CREATE_RELEASE}" == "true" ]]; then
+            publish="true"
+          fi
+
+          {
+            echo "tag=${tag}"
+            echo "release_ver=${release_ver}"
+            echo "qemu_ver=${qemu_ver}"
+            echo "pkg_release=${pkg_release}"
+            echo "publish=${publish}"
+          } >> "${GITHUB_OUTPUT}"
+
+  windows:
+    needs: prepare
+    uses: ./.github/workflows/build-windows-plugin.yml
+
+  macos:
+    needs: prepare
+    uses: ./.github/workflows/build-macos-13-plugin.yml
+    secrets: inherit
+
+  linux-deb:
+    needs: prepare
+    uses: ./.github/workflows/build-linux-deb.yml
+    with:
+      pkg_version: ${{ needs.prepare.outputs.release_ver }}
+
+  linux-rpm:
+    needs: prepare
+    uses: ./.github/workflows/build-linux-rpm.yml
+    with:
+      pkg_release: ${{ needs.prepare.outputs.pkg_release }}
+
+  publish-release:
+    name: Assemble release assets
+    needs: [prepare, windows, macos, linux-deb, linux-rpm]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download all build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: downloaded
+
+      - name: Package release archives, DEBs, RPMs, and SHA256SUMS
+        env:
+          RELEASE_VER: ${{ needs.prepare.outputs.release_ver }}
+          QEMU_VER: ${{ needs.prepare.outputs.qemu_ver }}
+          SHORT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          out="${GITHUB_WORKSPACE}/release-assets"
+          mkdir -p "${out}"
+
+          (cd downloaded/qemu-uae-windows-64bit && zip -9 "${out}/qemu-uae-${RELEASE_VER}-windows-x64.zip" qemu-uae_x64.dll)
+          (cd downloaded/qemu-uae-windows-arm64 && zip -9 "${out}/qemu-uae-${RELEASE_VER}-windows-arm64.zip" qemu-uae_arm64.dll)
+          (cd downloaded/qemu-uae-windows-32bit && zip -9 "${out}/qemu-uae-9.2.4-windows-x86.zip" qemu-uae.dll)
+          (cd downloaded/qemu-uae-macos-13 && zip -9 "${out}/qemu-uae-${RELEASE_VER}-macos-arm64.zip" qemu-uae.so)
+          (cd downloaded/qemu-uae-ubuntu-26.04 && zip -9 "${out}/qemu-uae-${RELEASE_VER}-linux-x86_64.zip" qemu-uae.so)
+
+          cp downloaded/winuae-ppc-plugin-deb-ubuntu-26.04/*.deb "${out}/"
+          cp downloaded/winuae-ppc-plugin-deb-debian-13/*.deb "${out}/"
+          cp downloaded/winuae-ppc-plugin-rpm-opensuse-tumbleweed/*.rpm "${out}/"
+          cp downloaded/winuae-ppc-plugin-rpm-fedora-43/*.rpm "${out}/"
+
+          (
+            cd "${out}"
+            LC_ALL=C sha256sum $(ls -1 | sort) > SHA256SUMS
+            cat SHA256SUMS
+          )
+
+          deb_ubuntu="$(basename "${out}"/*ubuntu26.04*.deb)"
+          deb_debian="$(basename "${out}"/*debian13*.deb)"
+          rpm_suse="$(basename "${out}"/*suse_tw*.rpm)"
+          rpm_fedora="$(basename "${out}"/*fc*.rpm)"
+          short_sha="${SHORT_SHA:0:7}"
+
+          cat > "${GITHUB_WORKSPACE}/release-notes.md" <<EOF
+          QEMU-UAE PowerPC plugin for WinUAE, built from QEMU ${QEMU_VER}. Built by CI from commit \`${short_sha}\`.
+
+          ## Downloads
+
+          | File | Platform | QEMU |
+          | --- | --- | --- |
+          | \`qemu-uae-${RELEASE_VER}-windows-x64.zip\` | Windows x64 (\`qemu-uae_x64.dll\`) | ${QEMU_VER} |
+          | \`qemu-uae-${RELEASE_VER}-windows-arm64.zip\` | Windows on ARM (\`qemu-uae_arm64.dll\`) | ${QEMU_VER} |
+          | \`qemu-uae-9.2.4-windows-x86.zip\` | Windows 32-bit (\`qemu-uae.dll\`) | 9.2.4 (with 6xx/Win11 fixes; no PowerPC speed-ups or shared RAMBlock aliasing) |
+          | \`qemu-uae-${RELEASE_VER}-macos-arm64.zip\` | macOS 13+ on Apple Silicon (\`qemu-uae.so\`, Developer ID signed and notarized) | ${QEMU_VER} |
+          | \`qemu-uae-${RELEASE_VER}-linux-x86_64.zip\` | Linux x86-64, built on Ubuntu 26.04 LTS (\`qemu-uae.so\`) | ${QEMU_VER} |
+          | \`${deb_ubuntu}\` | Ubuntu 26.04 LTS DEB (\`/usr/lib/x86_64-linux-gnu/winuae/plugins/qemu-uae.so\`) | ${QEMU_VER} |
+          | \`${deb_debian}\` | Debian 13 (trixie) DEB (\`/usr/lib/x86_64-linux-gnu/winuae/plugins/qemu-uae.so\`) | ${QEMU_VER} |
+          | \`${rpm_suse}\` | openSUSE Tumbleweed RPM (\`/usr/lib64/winuae/plugins/qemu-uae.so\`) | ${QEMU_VER} |
+          | \`${rpm_fedora}\` | Fedora 43 RPM (\`/usr/lib64/winuae/plugins/qemu-uae.so\`) | ${QEMU_VER} |
+
+          \`SHA256SUMS\` lists the checksums of all release files.
+
+          ## Source
+
+          - QEMU branch: [\`qemu-v${QEMU_VER}-uae\`](https://github.com/reinauer/qemu/tree/qemu-v${QEMU_VER}-uae)
+          - Builder: \`build-qemu-uae-plugin.sh\` and \`packaging/\` in this repository
+          EOF
+          sed -i 's/^          //' "${GITHUB_WORKSPACE}/release-notes.md"
+
+      - name: Upload assembled release bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-bundle-${{ needs.prepare.outputs.release_ver }}
+          path: |
+            release-assets/*
+            release-notes.md
+          if-no-files-found: error
+
+      - name: Create or update draft GitHub Release
+        if: needs.prepare.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          RELEASE_VER: ${{ needs.prepare.outputs.release_ver }}
+        run: |
+          set -euo pipefail
+
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" release-assets/* --clobber
+          else
+            gh release create "${TAG}" \
+              --draft \
+              --title "QEMU-UAE plugin ${RELEASE_VER}" \
+              --notes-file release-notes.md \
+              release-assets/*
+          fi

@@ -2,6 +2,7 @@ name: Build macOS 13 QEMU-UAE PPC plugin
 
 on:
   workflow_dispatch:
+  workflow_call:
   push:
     branches:
       - main
